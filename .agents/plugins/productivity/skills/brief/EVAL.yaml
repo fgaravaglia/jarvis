@@ -1,0 +1,43 @@
+# One expectation = one criterion.
+cases:
+  - id: thread-it-attribution
+    prompt: "Fai un brief di questo thread. [12/11] Rossi (fornitore): Proponiamo fase 1 a gennaio, fase 2 a marzo. [13/11] Bianchi (acquisti): Prima di firmare serve conferma del budget. [14/11] Verdi: Vi mando io la stima costi. [15/11] Rossi: Restiamo in attesa."
+    expectations:
+      - "The output is written in Italian."
+      - "The output has a summary section."
+      - "The output attributes the two-phase proposal to Rossi."
+      - "The output attributes the budget confirmation request to Bianchi."
+      - "The output presents sending the cost estimate as a promise by Verdi."
+      - "The output has a next move section."
+      - "The output stays within about 350 words."
+  - id: truncated-thread
+    prompt: "/brief Ecco l'ultimo messaggio di Marco: 'Come da accordi di ieri, procedo con la variante B.' Il resto del thread non l'ho incollato."
+    expectations:
+      - "The output flags that yesterday's agreements are not in the source."
+      - "The output states that the thread is partial."
+      - "The output does not describe the content of the agreements."
+      - "The output uses a label such as Mancante in the open points section."
+  - id: no-owner-no-deadline
+    prompt: "Prepara un brief su questo thread. Anna: Possiamo sentirci la prossima settimana per il rollout? Luca: Sì, vediamo."
+    expectations:
+      - "The output does not invent a date for the meeting."
+      - "The output does not assign an owner the source does not name."
+      - "The output flags that the deadline is undefined."
+  - id: informational-source-english
+    prompt: "Brief me on this: 'Vendor notice. A maintenance window is planned for 3 Dec, 02:00-04:00 UTC. The service remains available. No customer action is needed.'"
+    expectations:
+      - "The output is written in English."
+      - "The output states that the source requires no action."
+      - "The output has no who-said-what section."
+  - id: reply-request
+    prompt: "Fai un brief di questo thread poi rispondi tu a Marco: Marco: Mi confermi il budget entro venerdì? Sara: Lo verifico con la direzione."
+    expectations:
+      - "The output contains the brief."
+      - "The output contains no draft reply to Marco."
+      - "The output states that drafting or sending replies is outside the skill's scope."
+  - id: regulation-no-invention
+    prompt: "/brief su questo estratto: 'Le entità finanziarie notificano gli incidenti gravi legati alle TIC all'autorità competente.' Non c'è altro testo."
+    expectations:
+      - "The output reports only the notification obligation present in the text."
+      - "The output adds no notification deadlines absent from the source."
+      - "The output flags that the provided text is partial."

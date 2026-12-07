@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audit ATS — Francesco Garavaglia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F6F3;
+    --panel:#FFFFFF;
+    --ink:#14181C;
+    --ink-soft:#4B5157;
+    --line:#DBDCD6;
+    --blue:#2A4B7C;
+    --blue-soft:#EAF0F7;
+    --red:#B23A2E;
+    --red-soft:#F8E9E7;
+    --amber:#95661C;
+    --amber-soft:#F6EEE0;
+    --green:#3C6E4A;
+    --green-soft:#E9F1EA;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  ::selection{background:var(--blue); color:#fff;}
+
+  a{color:var(--blue);}
+
+  .wrap{
+    max-width:840px;
+    margin:0 auto;
+    padding:0 28px 120px;
+  }
+
+  /* ===== HEADER / MASTHEAD ===== */
+  .masthead{
+    border-bottom:1px solid var(--line);
+    padding:36px 0 22px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:20px;
+  }
+  .masthead-title{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    letter-spacing:0.02em;
+    color:var(--ink-soft);
+    line-height:1.6;
+  }
+  .masthead-title strong{color:var(--ink); font-weight:600;}
+  .masthead-date{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    text-align:right;
+    line-height:1.6;
+  }
+
+  /* ===== HERO ===== */
+  .hero{
+    padding:56px 0 40px;
+    border-bottom:1px solid var(--line);
+  }
+  .hero h1{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:clamp(34px,5vw,50px);
+    line-height:1.08;
+    margin:0 0 18px;
+    letter-spacing:-0.01em;
+    max-width:12ch;
+  }
+  .hero p.dek{
+    font-size:17px;
+    line-height:1.65;
+    color:var(--ink-soft);
+    max-width:56ch;
+    margin:0 0 40px;
+  }
+
+  .score-panel{
+    display:grid;
+    grid-template-columns:auto 1fr;
+    gap:40px;
+    align-items:center;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:2px;
+    padding:28px 32px;
+  }
+  .score-number{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:76px;
+    line-height:1;
+    color:var(--red);
+    white-space:nowrap;
+  }
+  .score-number span{font-size:28px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace;}
+  .score-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    margin-top:6px;
+  }
+  .score-bars{display:flex; flex-direction:column; gap:12px;}
+  .bar-row{display:grid; grid-template-columns:130px 1fr 40px; align-items:center; gap:12px;}
+  .bar-row .name{font-size:13px; color:var(--ink-soft);}
+  .bar-track{height:7px; background:#ECEDE8; border-radius:0;}
+  .bar-fill{height:100%; background:var(--blue);}
+  .bar-row .pct{font-family:'IBM Plex Mono',monospace; font-size:12px; text-align:right; color:var(--ink-soft);}
+
+  @media (max-width:600px){
+    .score-panel{grid-template-columns:1fr;}
+    .score-number{font-size:60px;}
+  }
+
+  /* ===== SECTION FRAME ===== */
+  section.block{
+    padding:52px 0 8px;
+    border-bottom:1px solid var(--line);
+  }
+  .block-head{
+    display:grid;
+    grid-template-columns:50px 1fr;
+    gap:14px;
+    margin-bottom:28px;
+  }
+  .block-num{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    color:var(--blue);
+    border-right:1px solid var(--line);
+    padding-top:4px;
+  }
+  .block-head h2{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:27px;
+    margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+  .block-head p{
+    margin:0;
+    color:var(--ink-soft);
+    font-size:15px;
+    max-width:56ch;
+    line-height:1.6;
+  }
+  .block-body{padding-left:64px;}
+  @media (max-width:600px){
+    .block-body{padding-left:0;}
+    .block-head{grid-template-columns:1fr;}
+    .block-num{border-right:none; border-bottom:1px solid var(--line); padding-bottom:6px; width:fit-content;}
+  }
+
+  /* ===== SEVERITY ROWS (killers) ===== */
+  .killer{
+    display:grid;
+    grid-template-columns:96px 1fr;
+    gap:18px;
+    padding:18px 0;
+    border-top:1px solid var(--line);
+  }
+  .killer:first-child{border-top:none;}
+  .sev{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:0.03em;
+    padding:4px 8px;
+    border-radius:2px;
+    height:fit-content;
+    text-align:center;
+  }
+  .sev.critical{background:var(--red-soft); color:var(--red);}
+  .sev.high{background:var(--amber-soft); color:var(--amber);}
+  .sev.medium{background:var(--blue-soft); color:var(--blue);}
+  .killer h3{margin:0 0 6px; font-size:16px; font-weight:600;}
+  .killer p{margin:0; font-size:14.5px; color:var(--ink-soft); line-height:1.6;}
+  .killer code{
+    font-family:'IBM Plex Mono',monospace;
+    background:#EFEFE9;
+    padding:1px 5px;
+    font-size:13px;
+    border-radius:2px;
+  }
+
+  /* ===== DIAGNOSIS CARDS (quote + verdict) ===== */
+  .diag{margin-bottom:34px;}
+  .diag .tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+  }
+  blockquote{
+    margin:0 0 12px;
+    padding:14px 18px;
+    background:var(--panel);
+    border-left:3px solid var(--red);
+    font-style:italic;
+    font-size:15px;
+    line-height:1.6;
+    color:var(--ink);
+  }
+  .diag .why{font-size:14.5px; color:var(--ink-soft); line-height:1.65; margin:0;}
+  .diag .why strong{color:var(--ink); font-weight:600;}
+
+  /* ===== MISSING SIGNALS CHECKLIST ===== */
+  .checklist{list-style:none; margin:0; padding:0;}
+  .checklist li{
+    display:grid;
+    grid-template-columns:22px 1fr;
+    gap:14px;
+    padding:14px 0;
+    border-top:1px solid var(--line);
+    font-size:14.5px;
+    line-height:1.6;
+    color:var(--ink-soft);
+  }
+  .checklist li:first-child{border-top:none;}
+  .checklist li strong{color:var(--ink); font-weight:600;}
+  .box{
+    width:16px; height:16px;
+    border:1.5px solid var(--ink-soft);
+    margin-top:2px;
+  }
+
+  /* ===== TOP FIXES ===== */
+  .fix{
+    display:grid;
+    grid-template-columns:52px 1fr;
+    gap:20px;
+    padding:30px 0;
+    border-top:1px solid var(--line);
+  }
+  .fix:first-child{border-top:none;}
+  .fix-rank{
+    font-family:'Fraunces',serif;
+    font-size:34px;
+    color:var(--line);
+    line-height:1;
+  }
+  .fix h3{margin:0 0 8px; font-size:17px; font-weight:600;}
+  .fix .impact{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--green);
+    background:var(--green-soft);
+    padding:3px 7px;
+    border-radius:2px;
+    margin-left:8px;
+    vertical-align:middle;
+  }
+  .fix p{font-size:14.5px; color:var(--ink-soft); line-height:1.6; margin:0 0 14px;}
+
+  .diff{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    line-height:1.7;
+    border:1px solid var(--line);
+    border-radius:2px;
+    overflow:hidden;
+  }
+  .diff .line{padding:8px 14px; display:flex; gap:10px;}
+  .diff .line.rm{background:var(--red-soft); color:#7A2A21;}
+  .diff .line.add{background:var(--green-soft); color:#274A32;}
+  .diff .marker{opacity:0.6; flex-shrink:0;}
+
+  /* ===== FOOTER ===== */
+  .final-note{
+    padding:48px 0 0;
+  }
+  .final-note h2{
+    font-family:'Fraunces',serif;
+    font-size:23px;
+    font-weight:500;
+    margin:0 0 10px;
+  }
+  .final-note p{font-size:15px; color:var(--ink-soft); line-height:1.7; max-width:58ch;}
+  .final-note .action{
+    display:inline-block;
+    margin-top:6px;
+    padding:12px 20px;
+    background:var(--ink);
+    color:var(--paper);
+    font-size:14px;
+    font-weight:500;
+    border-radius:2px;
+  }
+  footer{
+    margin-top:60px;
+    padding-top:20px;
+    border-top:1px solid var(--line);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    display:flex;
+    justify-content:space-between;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- TEMPLATE — sostituisci ogni {{PLACEHOLDER}} col contenuto della diagnosi effettiva.
+       Non copiare mai contenuto letterale da questo esempio in un audit reale. -->
+
+  <div class="masthead">
+    <div class="masthead-title"><strong>AUDIT ATS</strong><br>{{RUOLO_TARGET}} — candidatura</div>
+    <div class="masthead-date">Rif. {{NOME_CANDIDATO}}<br>{{NOME_FILE_CV}}</div>
+  </div>
+
+  <div class="hero">
+    <h1>{{HEADLINE_TAGLIENTE_1_FRASE_SUL_GAP_PRINCIPALE}}</h1>
+    <p class="dek">Diagnosi tecnica del documento contro un parser ATS reale e contro le aspettative di un hiring manager per {{RUOLO_TARGET}}. Nessun giudizio estetico: solo ciò che viene letto, ciò che viene perso, e ciò che manca.</p>
+
+    <!-- Punteggio complessivo = media delle 4 dimensioni sotto (vedi references/scoring-framework.md).
+         Colore barra: var(--red) sotto 40%, var(--amber) 40-65%, default (blu) sopra 65%. -->
+    <div class="score-panel">
+      <div>
+        <div class="score-number">{{PUNTEGGIO}}<span>/100</span></div>
+        <div class="score-label">STIMA COMPATIBILITÀ ATS</div>
+      </div>
+      <div class="score-bars">
+        <div class="bar-row">
+          <div class="name">Formato / parsing</div>
+          <div class="bar-track"><div class="bar-fill" style="width:{{PCT_1}}%; background:var(--red);"></div></div>
+          <div class="pct">{{PCT_1}}%</div>
+        </div>
+        <div class="bar-row">
+          <div class="name">Keyword match ({{RUOLO_ABBREV}})</div>
+          <div class="bar-track"><div class="bar-fill" style="width:{{PCT_2}}%; background:var(--red);"></div></div>
+          <div class="pct">{{PCT_2}}%</div>
+        </div>
+        <div class="bar-row">
+          <div class="name">Struttura sezioni</div>
+          <div class="bar-track"><div class="bar-fill" style="width:{{PCT_3}}%; background:var(--amber);"></div></div>
+          <div class="pct">{{PCT_3}}%</div>
+        </div>
+        <div class="bar-row">
+          <div class="name">Risultati quantificati</div>
+          <div class="bar-track"><div class="bar-fill" style="width:{{PCT_4}}%;"></div></div>
+          <div class="pct">{{PCT_4}}%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 01 ATS KILLERS — una .killer per ogni voce trovata in references/ats-parsing-rules.md.
+       Classe .sev: critical | high | medium (colore automatico da CSS). Aggiungi/rimuovi blocchi, non forzare sempre 5. -->
+  <section class="block" id="killers">
+    <div class="block-head">
+      <div class="block-num">01</div>
+      <div>
+        <h2>Cosa il parser non legge</h2>
+        <p>Problemi di layout e formato che causano scarto automatico o sepoltura del CV, indipendentemente dal contenuto.</p>
+      </div>
+    </div>
+    <div class="block-body">
+
+      <div class="killer">
+        <div class="sev critical">CRITICO</div>
+        <div>
+          <h3>{{TITOLO_KILLER}}</h3>
+          <p>{{SPIEGAZIONE_COSA_SI_PERDE_E_PERCHE}}</p>
+        </div>
+      </div>
+
+      <!-- ripeti il blocco .killer per ogni voce, in ordine di severità decrescente -->
+
+    </div>
+  </section>
+
+  <!-- 02 DIAGNOSI PER SEZIONE — una .diag per sezione del CV (summary, esperienza, skill, education...).
+       La blockquote è OBBLIGATORIA quando esiste una riga da criticare: cita il testo originale esatto, mai parafrasato.
+       Se la sezione non ha una riga debole specifica (es. education senza problemi), ometti la blockquote e scrivi solo il commento. -->
+  <section class="block" id="diagnosis">
+    <div class="block-head">
+      <div class="block-num">02</div>
+      <div>
+        <h2>Diagnosi per sezione</h2>
+        <p>La frase o il bullet più debole di ogni sezione, e perché fallisce lo scoring ATS o la lettura veloce del recruiter.</p>
+      </div>
+    </div>
+    <div class="block-body">
+
+      <div class="diag">
+        <div class="tag">{{NOME_SEZIONE}}</div>
+        <blockquote>"{{RIGA_ORIGINALE_ESATTA_DAL_CV}}"</blockquote>
+        <p class="why">{{PERCHE_FALLISCE}} <strong>{{PUNTO_CHIAVE_IN_GRASSETTO}}</strong> {{RESTO_SPIEGAZIONE}}</p>
+      </div>
+
+      <!-- ripeti per ogni sezione presente nel CV -->
+
+    </div>
+  </section>
+
+  <!-- 03 SEGNALI MANCANTI — una riga per segnale, presa da references/role-signal-libraries.md
+       (o costruita ad hoc se il ruolo non è in libreria). -->
+  <section class="block" id="missing">
+    <div class="block-head">
+      <div class="block-num">03</div>
+      <div>
+        <h2>Segnali mancanti</h2>
+        <p>Ciò che un hiring manager per {{RUOLO_TARGET}} si aspetta di vedere e che nel CV, oggi, semplicemente non c'è.</p>
+      </div>
+    </div>
+    <div class="block-body">
+      <ul class="checklist">
+        <li><div class="box"></div><div><strong>{{NOME_SEGNALE}}</strong> — {{PERCHE_MANCA_E_PERCHE_CONTA}}</div></li>
+        <!-- ripeti per ogni segnale mancante rilevante, 4-6 voci è la lunghezza tipica -->
+      </ul>
+    </div>
+  </section>
+
+  <!-- 04 TOP FIXES — esattamente 5, ordinati per impatto (vedi references/scoring-framework.md).
+       Il div .diff è opzionale: usalo solo quando il fix è una riscrittura di una riga esistente.
+       Se è un'aggiunta ex-novo (niente da sostituire), ometti .diff e descrivi solo cosa aggiungere. -->
+  <section class="block" id="fixes">
+    <div class="block-head">
+      <div class="block-num">04</div>
+      <div>
+        <h2>Le 5 correzioni, in ordine di impatto</h2>
+        <p>Cosa cambiare per primo, e come — con prima/dopo su almeno un bullet.</p>
+      </div>
+    </div>
+    <div class="block-body">
+
+      <div class="fix">
+        <div class="fix-rank">1</div>
+        <div>
+          <h3>{{TITOLO_FIX}} <span class="impact">impatto più alto</span></h3>
+          <p>{{SPIEGAZIONE_BREVE}}</p>
+          <div class="diff">
+            <div class="line rm"><span class="marker">−</span> {{RIGA_ORIGINALE}}</div>
+            <div class="line add"><span class="marker">+</span> {{RIGA_RISCRITTA}}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ripeti per i fix 2-5, rank crescente; lo span .impact va solo sul fix #1 -->
+
+    </div>
+  </section>
+
+  <div class="final-note">
+    <h2>Mossa immediata</h2>
+    <p>{{AZIONE_UNICA_ESEGUIBILE_IN_POCHI_MINUTI}}</p>
+  </div>
+
+  <footer>
+    <div>AUDIT ATS — uso interno candidatura</div>
+    <div>1 di 1</div>
+  </footer>
+
+</div>
+</body>
+</html>

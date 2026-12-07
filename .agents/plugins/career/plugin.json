@@ -1,0 +1,6 @@
+{
+    "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+    "name": "career",
+    "description": "Plugin specifically designed to enhance career development and professional growth.",
+    "version": "1.0.0"
+}
