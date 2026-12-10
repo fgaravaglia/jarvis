@@ -10,6 +10,8 @@ argument-hint: [full | scope:<relative-path> | session]
 
 Execute a strict, read-only health audit on behavioral instruction files to detect contradictions, stale references, duplicates, misplaced rules, and text bloat. Propose concrete remediation options for each finding, but **never modify any instruction file**. Maintain a persistent decision ledger (`.agents/references/defend-bloat-ledger.md`) to suppress known false positives and track pending manual resolutions across runs.
 
+> **Guardrails**: Inherits `AGENTS.md` Shared Command & Agent Guardrails (read-only preflight, blocking `[ASK]` gates, relative paths, append-only logs).
+
 ---
 
 ## Hard Rules (Never Violate)
@@ -40,13 +42,12 @@ Execute a strict, read-only health audit on behavioral instruction files to dete
 
 ### Phase 0: Preflight & Ledger Load (Read-Only)
 
-1. Check what is already in conversation context before reading any file again (Token Optimization).
-2. Determine the exact list of instruction files in scope based on the argument.
-3. Check if `.agents/references/defend-bloat-ledger.md` exists:
+1. Determine the exact list of instruction files in scope based on the argument.
+2. Check if `.agents/references/defend-bloat-ledger.md` exists:
    - If it exists, read it in full to load active **False Positives (Ignored Rules)** and **Accepted Resolutions (Pending Manual Edit / Verified)**.
    - If any item marked `Pending manual edit` in the ledger has now been resolved in the source files, flag it as ready to mark `Verified` in Phase 4.
    - If the ledger does not exist, note that it will be initialized upon approval in Phase 4.
-4. Read all target instruction files in scope in full (never skim conditional branches). Follow pointers to referenced convention/workflow files when needed to verify coverage.
+3. Read all target instruction files in scope in full (never skim conditional branches). Follow pointers to referenced convention/workflow files when needed to verify coverage.
 
 ### Phase 1: Detection & Classification (Prioritized)
 

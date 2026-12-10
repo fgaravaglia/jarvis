@@ -4,7 +4,7 @@
 
 Ingest interim captures: process meeting notes in `01_inputs/` (created by `/meeting-new`) and distill `scratchpad.md` into TaskBoard tasks, `MEMORY.md` entries, activity logs, resources and notes. JARVIS classifies everything first, shows ONE table of proposed actions, and executes only after Francesco's answer.
 
-> ⚠️ **BLOCKING RULE**: Any step marked **[ASK]** requires pausing and waiting for Francesco's explicit response. Output ONLY up to that prompt, STOP, and wait. Do NOT anticipate, preview or bundle later steps in the same message.
+> **Guardrails**: Inherits `AGENTS.md` Shared Command & Agent Guardrails (read-only preflight, blocking `[ASK]` gates, relative paths, append-only logs).
 
 ---
 
@@ -30,13 +30,11 @@ Ingest interim captures: process meeting notes in `01_inputs/` (created by `/mee
 
 1. **Never delete** scratchpad lines, meeting files, tasks or log lines.
 2. **Never overwrite** an existing file. On a name collision, stop for that row and report.
-3. **Never modify the content** of a meeting file or move it (this includes its frontmatter `status:`). Meeting files stay in `01_inputs/` until `/compile` handles them.
+3. **Never move or modify existing content** of a meeting file (this includes its frontmatter `status:`), **except** appending the generated meeting minute in Phase 3 after Phase 2 approval. Meeting files stay in `01_inputs/` until `/compile` handles them.
 4. **Never write to a `MEMORY.md`, TaskBoard or resource** for a row that was not approved.
 5. **Never create areas or projects.** Use `howto-creating-area-project.md`.
 6. **Never invent** missing fields (duration, category, owner, due date, area). Missing = unresolved. In particular, never extract action items from `## Raw Transcript`: only `## Action Items` counts.
-7. **Never touch anything outside the Vault root.**
-8. **Token Optimization**: read only what is needed; check what is already in context first.
-9. **Fail loudly**: unresolved rows, failed fetches, unparsed fields appear in the final report.
+8. **Fail loudly**: unresolved rows, failed fetches, unparsed fields appear in the final report.
 
 ---
 
@@ -65,12 +63,11 @@ Ingest interim captures: process meeting notes in `01_inputs/` (created by `/mee
 
 ## Phase 0 — Preflight (read-only, except the log file)
 
-1. Check what is already in context before reading any file again.
-2. Ensure `logs/<today>.log` exists. If missing, create it empty and warn that `/daily-start` was not run.
-3. Read `scratchpad.md`: list unprocessed items (up to the cap), unrecognized lines, count of remaining items.
-4. List meeting files in `01_inputs/` (Definitions: frontmatter OR filename pattern). Files of other types (`type: email`, generic documents) are NOT handled here: they wait for `/compile`. For each meeting file, grep the ledger in `logs/` and keep only unprocessed ones (up to the cap).
-5. Read `03_templates/meeting-notes-template.md` once, only if there is a meeting to process, to confirm the exact headings
-6. If there is nothing to process, say so and go directly to Phase 5.
+1. Ensure `logs/<today>.log` exists. If missing, create it empty and warn that `/daily-start` was not run.
+2. Read `scratchpad.md`: list unprocessed items (up to the cap), unrecognized lines, count of remaining items.
+3. List meeting files in `01_inputs/` (Definitions: frontmatter OR filename pattern). Files of other types (`type: email`, generic documents) are NOT handled here: they wait for `/compile`. For each meeting file, grep the ledger in `logs/` and keep only unprocessed ones (up to the cap).
+4. Read `03_templates/meeting-notes-template.md` once, only if there is a meeting to process, to confirm the exact headings
+5. If there is nothing to process, say so and go directly to Phase 5.
 
 ---
 
@@ -83,11 +80,11 @@ For each unprocessed meeting:
 - Read the frontmatter and the four sections.
 - If all four sections are empty: it is a **skeleton meeting** (Definitions). Do not create a row.
 - Verify that `## 1. SUMMARY & DISCUSSED TOPICS`, `## 2. KEY DECISIONS / GIVE AWAYS INFORMATION`, `## 3. ACTION ITEMS` exist and are not empty. Missing or empty ones are reported, never filled. If `## Raw Transcript` has content but the other sections are empty, report: *"notes not structured: re-run the processing in `/meeting-new`"*. Do not extract anything from the raw text.
-- process the notes of the user of this meeting using skill `meeting-minute` and append to this file the full minute ready to be sent in this exact file
+- Propose generating and appending the meeting minute (`meeting-minute` skill) in Phase 2 (read-only here; execution happens in Phase 3 only after approval).
 - Extract the action items from `## 3. ACTION ITEMS` (one per bullet or checkbox `- [ ] ...`). Parse `@name` as owner and `YYYY-MM-DD` as due date when present.
 - The meeting's ref: frontmatter `area` if valid, otherwise proposed from the content.
 - Key points and insights need no action: `/compile` reads the file as long as it stays in `01_inputs/`.
-- A meeting with zero action items (and non-empty Summary or Key Points) becomes one row of type `MEETING` (action: mark processed).
+- A meeting with zero action items (and non-empty Summary or Key Points) becomes one row of type `MEETING` (action: append meeting minute if approved, mark processed).
 
 ### 1.2 Scratchpad items
 
@@ -142,7 +139,7 @@ Handling the answer:
 
 ## Phase 3 — Execute (only approved rows)
 
-Order: tasks → MEMORY entries → ACTIVITY lines → resources → notes → scratchpad moves → meeting ledger. Log each success **immediately** with an `INFO | SESSION` line.
+Order: tasks → MEMORY entries → ACTIVITY lines → resources → notes → scratchpad moves → meeting minute & ledger. Do NOT emit per-item `SESSION` log lines (emit only `ACTIVITY` lines, `sync: meeting processed ...` ledger lines, `ERROR-EVENT` lines on failures, and the single Phase 6 batch summary line per `00_Resources/howto-logging.md`).
 
 ### 3.1 Tasks (meeting actions and `TODO:`)
 
@@ -165,42 +162,34 @@ Append at the **end** of the target file (project `MEMORY.md` if the ref is a pr
 ### 3.3 ACTIVITY lines
 
 `YYYY-MM-DD HH:MM:SS | INFO | ACTIVITY | name="<activity name>" area=<slug> category=<cat> duration=<dur> problems=<notes>`
-Replace `|` with `/` in text fields. `problems` is the last field. Write the duration in canonical form (`45m`, `1h30m`). The full line standard is in `03_templates/howto-logging.md`.
+Replace `|` with `/` in text fields. `problems` is the last field. Write the duration in canonical form (`45m`, `1h30m`). The full line standard is in `00_Resources/howto-logging.md`.
 
 ### 3.4 Resources
 
-- **With `[ingest]`**: fetch the URL, convert to Markdown, save to `01_inputs/YYYY-MM-DD-<title-kebab-case>.md` (same dashed date format as `/meeting-new`; title from the page, else from the line; lowercase ASCII, max 80 chars; on collision add `-2`, `-3`, never overwrite). The file starts with frontmatter:
-
-```yaml
-  ---
-  date: YYYY-MM-DD
-  type: document
-  source: <url>
-  ---
-```
-
-  The `type: document` tells `/compile` this is a generic document: it keeps its name when archived (no type code, no date added). If the fetch fails (login, paywall, timeout, non-HTML), the row stays unprocessed and is reported.
-  Log: `... | INFO | SESSION | sync: resource ingested <relative-path>`
+* **With** **[ingest]** : fetch the URL, convert to Markdown, and save to `01_inputs/YYYY-MM-DD-<title-kebab-case>.md` (same dashed date format as `/meeting-new`; title from the page, else from the line; lowercase ASCII, max 80 chars; on collision add `-2`, `-3`, never overwrite) using `03_templates/ingest-template.md`.
+  * Populate `url`, `captured_date` (today), and `areas` / `projects` (if a valid ref was provided or confirmed in the table).
+  * Put any extra note/comment written on the scratchpad line into `> **Nota di cattura:**`.
+  * Put the extracted Markdown text under `#### Contenuto Grezzo / Estratto`.
+  * If the fetch fails (login, paywall, timeout, non-HTML) or returns empty text, the row stays unprocessed and is reported (never save an empty ingest file).
+  * The `type: document` tells `/compile` this is a generic document: it keeps its name when archived (no type code, no date added). If the fetch fails (login, paywall, timeout, non-HTML), the row stays unprocessed and is reported.
 
 - **Without `[ingest]`**: add to `[area]/[area-name]-resources/reading-list.md` (parent area if the ref is a project):
   `- [<title or url>](<url>) (added YYYY-MM-DD)`. If the file is missing, create it with the header `# Reading List`. Do not fetch anything.
-  Log: `... | INFO | SESSION | sync: resource added to <relative-path>`
 
 ### 3.5 Notes
 
 Write only to the destination given with `to <id>`: append the text at the end of that file. If the file does not exist, report and leave the row unprocessed.
-Log: `... | INFO | SESSION | sync: note appended to <relative-path>`
 
 ### 3.6 Scratchpad moves
 
 After the row's action succeeded (or for `drop`), move the item and its continuation lines under `## Processed` as:
 `YYYY-MM-DD <original line verbatim>` (append `[dropped]` for `drop`).
 Create `## Processed` at the end of the file if missing. Keep every other line and their order untouched. `skip` and failed rows are not moved.
-After all moves, write one summary line: `... | INFO | SESSION | sync: scratchpad processed=<n> dropped=<n> left=<n>` (`processed` counts every moved row including dropped ones; `left` counts rows still unprocessed).
 
-### 3.7 Meeting ledger
+### 3.7 Meeting minute & ledger
 
-A meeting is fully resolved when all its rows are executed or dropped. Then write the ledger line (see Definitions) using the **exact current filename**. If any row of the meeting was skipped or failed, write **no** ledger line: the meeting stays unprocessed and will come back next run.
+- **Meeting minute (only after Phase 2 approval)**: process the meeting notes using skill `meeting-minute` and append the full ready-to-send minute at the end of the meeting file (do not alter frontmatter or existing sections). If appending fails, leave the meeting unprocessed and do not write the ledger line.
+- **Meeting ledger**: a meeting is fully resolved when all its rows (including the minute, if applicable) are executed or dropped. Then write the ledger line (see Definitions) using the **exact current filename**. If any row of the meeting was skipped or failed, write **no** ledger line: the meeting stays unprocessed and will come back next run.
 
 ### Failures
 
@@ -228,7 +217,7 @@ Omit lines with zero. Items without a ref (ingested resources) go to the root `l
 
 ## Phase 5 — Open Questions (read-only, always runs)
 
-Collect the content of `## 🧵 Open Questions` from the root, area and `projects/` `MEMORY.md` files (exclude `archive/`). Group by area, then by project. One line per question. If there are more than 20, show the first 20 and the count per area. This is display only: no question, no action.
+Collect the content of `## 🧵 Open Threads / Questions` (and legacy `## 🧵 Open Questions` if present) from the root, area and `projects/` `MEMORY.md` files (exclude `archive/`). Group by area, then by project. One line per item. If there are more than 20, show the first 20 and the count per area. This is display only: no question, no action.
 
 ---
 
@@ -238,8 +227,8 @@ Collect the content of `## 🧵 Open Questions` from the root, area and `project
 - Left unprocessed, each with the reason (skipped, missing info, failed, remaining beyond caps, unrecognized, skeleton meeting).
 - Anything created or touched (relative paths).
 - **One concrete next step** (e.g. "fix the 2 unrecognized lines in the scratchpad" or "run `/compile`: 1 resource and 3 memory entries are waiting").
-- Write ONE summary line to `logs/YYYY-MM-DD.log` for the entire sync run (do NOT emit per-item log lines):
-  `YYYY-MM-DD HH:MM:SS | INFO | SESSION | sync: tasks_created=<n> memory_entries=<n> activities=<n> resources=<n> meetings=<n>`
+- Write ONE batch summary line to `logs/YYYY-MM-DD.log` for the entire sync run (do NOT emit per-item `SESSION` log lines, except `sync: meeting processed ...` per `00_Resources/howto-logging.md`):
+  `YYYY-MM-DD HH:MM:SS | INFO | SESSION | sync: batch completed tasks=<n> memory=<n> resources=<n> notes=<n> scratchpad_processed=<n> dropped=<n> left=<n>` (`scratchpad_processed` counts every moved row including dropped ones; `left` counts rows still unprocessed).
 
 ---
 

@@ -4,7 +4,7 @@
 
 Knowledge Graph compilation engine (`04_Wiki/`). Distill raw sources in `01_inputs/` and uncompiled `DECISION:` / `FACT:` / `IDEA:` entries from `MEMORY.md` files into interlinked, templated Entities, Concepts and Syntheses. After a source is compiled and verified, **move it out of `01_inputs/`** into the owning area or project, **renaming it according to its type** (Archive name, see Definitions). No `_COMPILED` marker is used any more.
 
-> ⚠️ **BLOCKING RULE**: Any step marked **[ASK]** requires pausing and waiting for Francesco's explicit response. Output ONLY up to that prompt, STOP, and wait. Do NOT anticipate, preview or bundle later phases in the same message.
+> **Guardrails**: Inherits `AGENTS.md` Shared Command & Agent Guardrails (read-only preflight, blocking `[ASK]` gates, relative paths, append-only logs).
 
 ---
 
@@ -16,10 +16,10 @@ Knowledge Graph compilation engine (`04_Wiki/`). Distill raw sources in `01_inpu
 
 ## Definitions
 
-- **Source type**: decided in this order, first match wins.
-    1. Frontmatter `type: meeting` → meeting; `type: email` → email; `type: video` / `type: article` / `type: book` / `type: podcast` → media-source.
-    2. Filename pattern: `YYYY-MM-DD-meeting-*` or `YYYYMMDD-meeting-*` → meeting; `YYYY-MM-DD-email-*` or `YYYYMMDD-email-*` → email; `YYYY-MM-DD-video-*` / `YYYY-MM-DD-article-*` / `YYYY-MM-DD-book-*` → media-source.
-    3. Anything else → document. If frontmatter and filename disagree, the frontmatter wins and the plan flags it in Issues.
+- **Source type** : decided in this order, first match wins.
+    1. Frontmatter `type: meeting` → `meeting`; `type: email` → `email`; `type: video` / `type: article` / `type: book` / `type: podcast` OR `source_type: web-ingest` → `media-source`.
+    2. Filename pattern: `YYYY-MM-DD-meeting-*` or `YYYYMMDD-meeting-*` → `meeting`; `YYYY-MM-DD-email-*` or `YYYYMMDD-email-*` → `email`; `YYYY-MM-DD-video-*` / `YYYY-MM-DD-article-*` / `YYYY-MM-DD-book-*` → `media-source`.
+    3. Anything else → `document`. If frontmatter and filename disagree, the frontmatter wins and the plan flags it in Issues.
 - **Attachment**: any non-`.md`/`.txt` file (image, pdf, etc.) referenced by a Source. Attachments travel with their Source and **keep their original name** (the Source may reference them by name). An unreferenced non-text file is NOT a Source: list it in the report as "unsupported, untouched".
 - **Archive name**: final name of the Source in its destination folder.
 
@@ -58,26 +58,23 @@ If the argument is anything else: stop and ask. Do not guess.
 4. **Never move or rename a file that is not in the approved plan.** If something changes mid-run, stop and re-ask.
 5. **Never guess the area.** If ambiguous or the area is not in the Routing Map of the root `AGENTS.md`, leave the file in `01_inputs/` and **[ASK]**.
 6. **Never modify the content** of a Source when moving it. Move = same bytes, new path, new name only as defined by the Archive name.
-7. **Never touch anything outside the Vault root.**
-8. **Never create a new area or project** here. Use `howto-creating-area-project.md` instead.
-9. **Fail loudly**: anything skipped, unreadable or unverified must appear in the final report. "Completed" is not allowed if a step was skipped quietly.
-10. **Never leave a compiled Source in `01_inputs/`**: once wiki articles are written and verified, relocating the Source to its destination `resources` folder in Phase 4 is mandatory. A compiled Source remaining in `01_inputs/` is a critical protocol violation.
-11. **Never invent** a type, slug or date for the Archive name. Missing = no rename + [ASK].
+7. **Never create a new area or project** here. Use `howto-creating-area-project.md` instead.
+8. **Fail loudly**: anything skipped, unreadable or unverified must appear in the final report. "Completed" is not allowed if a step was skipped quietly.
+9. **Never leave a compiled Source in `01_inputs/`**: once wiki articles are written and verified, relocating the Source to its destination `resources` folder in Phase 4 is mandatory. A compiled Source remaining in `01_inputs/` is a critical protocol violation.
+10. **Never invent** a type, slug or date for the Archive name. Missing = no rename + [ASK].
 
 ---
 
 ## Phase 0 — Preflight (read-only)
 
-1. Check what is already in context before reading any file again (Token Optimization rule).
-2. Resolve the target set based on the argument.
-3. List Sources and Attachments. Exclude unsupported files (report them).
-4. For each Source, classify its state:
+1. Resolve the target set based on the argument.
+2. List Sources and Attachments. Exclude unsupported files (report them).
+3. For each Source, classify its state:
    - **New**: no wiki article cites it yet.
    - **Pending move**: a wiki article already cites it (previous run wrote the wiki but the file was not moved). Do NOT re-ingest. Go straight to the destination decision and the move.
-   - **Legacy `_COMPILED`**: filename contains `_COMPILED` OR the file contains a `_COMPILED` marker line or frontmatter field. Do NOT re-ingest. Treat as "Pending move" and also remove the marker (rename file if the marker is in the filename; delete the marker line if in content). This is the one case where Rule 6 has an exception, because the marker is being retired.
-5. For each Source, determine its **type** (Definitions). Read only the frontmatter for this.
-6. Collect uncompiled `DECISION:` / `FACT:` / `IDEA:` lines from area and project `MEMORY.md` files (lines without `[compiled:: ...]`).
-7. If there is nothing to do, say so and stop.
+4. For each Source, determine its **type** (Definitions). Read only the frontmatter for this.
+5. Collect uncompiled `DECISION:` / `FACT:` / `IDEA:` lines from area and project `MEMORY.md` files (lines without `[compiled:: ...]`).
+6. If there is nothing to do, say so and stop.
 
 ---
 
@@ -100,7 +97,10 @@ For each Source and each MEMORY entry decide:
 * Type-specific hints:
     * `meeting`: extract decisions, recurring people (`entity_type: person` in `04_Wiki/entities/`) and recurring patterns (Concepts) from Summary and Key Points. Action Items are already handled by `/daily-sync`: do not turn them into wiki articles.
     * `email`: extract facts, commitments and counterpart organizations or recurring people. Do not copy personal data beyond what is needed.
-    * `media-source` (articles, books, videos, podcasts, talks): create or update a `type: source` article in `04_Wiki/sources/` using `03_templates/source-template.md`. Extract the author/speaker as an Entity (`entity_type: person`) if notable or recurring, and extract core frameworks as Concepts (`04_Wiki/concepts/`).
+    * `media-source` (articles, books, videos, podcasts, talks, repos, and `source_type: web-ingest`):
+      * If `source_type: web-ingest` has an empty `#### Contenuto Grezzo / Estratto` section, stop and flag in Issues ("missing source text, cannot compile").
+      * Create or update a `type: source` article in `04_Wiki/sources/` using `03_templates/source-template.md`, distilling the raw text and the capture note into executive summary, key takeaways, and applicability.
+      * Extract the author/speaker/maintainer as an Entity (`entity_type: person` or `organization`) if notable or recurring, and extract core frameworks/patterns as Concepts (`04_Wiki/concepts/`). For `source_type: repo`, capture stack, license/adoption constraints, and architectural trade-offs in the article body.    
     * `document`: extract durable concepts, entities, or syntheses as applicable.
 * `MEMORY.md entries (DECISION / FACT / IDEA)`:
    * Promote durable facts about recurring people (`entity_type: person`), organizations, or tools into `04_Wiki/entities/` (creating or updating the entity page).
@@ -126,7 +126,7 @@ For each Source and each MEMORY entry decide:
 
 Show ONE table, then the questions. Columns:
 
-| # | Source | Type (meeting / email / document) | State (new / pending move / legacy) | Primary area / project | Wiki actions (create/update + article names) | Destination (Archive name) | Issues |
+| # | Source | Type (meeting / email / document) | State (new / pending move ) | Primary area / project | Wiki actions (create/update + article names) | Destination (Archive name) | Issues |
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
 
 Below the table list separately: MEMORY entries to be compiled, contradictions found, ambiguous files (left in inbox), unsupported files, remaining files not in this batch.
@@ -144,20 +144,7 @@ STOP and wait. Do not start Phase 2 before the answer.
 
 Run per Source, in the table order. Only rows approved.
 
-1. **Write wiki articles** with mandatory frontmatter:
-
-```yaml
-       ---
-   type: entity # entity | concept | synthesis | source
-   areas: [area-slug]
-   projects: [project-slug]
-   aliases: []
-   created: YYYY-MM-DD
-   updated: YYYY-MM-DD
-   ---
-```
-
-   Updates keep `created` and refresh `updated`.
+1. **Write wiki articles** with the mandatory frontmatter defined in `00_Resources/howto-knowledge-graph.md` (and `03_templates/*-template.md`). Updates keep `created` and refresh `updated`.
 2. **Citations**: add footnotes `[^n]` in the form
    `[^n]: [archive-name.md](relative/path/to/destination/archive-name.md)`
    The path is relative to the article's own folder and points to the **final destination with the Archive name** (NEVER to `01_inputs/`, NEVER to the original name when it differs). Never absolute paths.
@@ -247,11 +234,4 @@ End with one concrete next step (e.g. "run `/compile` again for the 3 remaining 
 | Source cited by more than one area | Primary area owns the file; the others link to it |
 | Source belongs to a project already archived | Do not write into `archive/`. Use the parent area's `[area-name]-resources/` and **[ASK]** |
 | Filename not kebab-case (document) | Propose normalized name in the plan |
-| Legacy `_COMPILED` file | Strip the marker, then move as Pending move |
 | More than 5 eligible Sources | Process the first 5, report the rest |
-
----
-
-## Legacy cleanup note
-
-The Legacy `_COMPILED` handling exists only to migrate files compiled with the old version of this command. After the first full inbox cleanup, remove it from Phase 0 (step 4, third bullet) and from the edge case table.

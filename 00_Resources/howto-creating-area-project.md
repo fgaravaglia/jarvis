@@ -15,7 +15,7 @@ When asked to create an area, create a root subfolder in `kebab-case` with:
 3. `[area-name]-resources/` (empty folder).
 4. `projects/` and `archive/projects/` (empty folders).
 5. `04_Wiki/dashboards/[area-name].md` (stub with Entità, Concetti, Sintesi) and link it in `04_Wiki/index.md`.
-6. Add a new row to the Routing Map above.
+6. Add a new row to the Routing Map in `AGENTS.md`.
 
 ## Creating New Projects
 

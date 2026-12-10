@@ -3,7 +3,7 @@
 ## Objective
 Structural integrity check, semantic consistency lint and health verification of the centralized Knowledge Graph (`04_Wiki/`). Produce a report with stable finding IDs. Fix only what Francesco explicitly approves, and only with the fix types defined in Phase 3.
 
-> ⚠️ **BLOCKING RULE**: Any step marked **[ASK]** requires pausing and waiting for Francesco's explicit response. Output ONLY up to that prompt, STOP, and wait. Do NOT anticipate, preview or bundle later phases in the same message.
+> **Guardrails**: Inherits `AGENTS.md` Shared Command & Agent Guardrails (read-only preflight, blocking `[ASK]` gates, relative paths, append-only logs).
 
 ---
 
@@ -19,7 +19,7 @@ Structural integrity check, semantic consistency lint and health verification of
 
 ## Arguments
 
-- `/audit` → scope `standard`: structural checks on the whole Wiki; semantic checks (E, D4) only on articles in the incremental set (see Phase 0 step 5).
+- `/audit` → scope `standard`: structural checks on the whole Wiki; semantic checks (E, D4) only on articles in the incremental set (see Phase 0 step 4).
 - `/audit full` → scope `full`: structural checks on the whole Wiki; semantic checks on all articles, subject to the cap.
 - `/audit <area-slug>` → scope `area:<slug>`: report limited to articles whose `areas:` contains that slug. Link targets are still resolved against the whole Wiki. The slug must be a **valid area** (Resolution Rules). If it is not, stop and ask: do not guess, do not fall back to another scope.
 
@@ -36,7 +36,6 @@ Any other argument: stop and ask. Do not guess.
 3. **Never tag an article with an area/project on your own.** Orphan tagging is a proposal with evidence, approved per article.
 4. **Never rewrite the body** of an article beyond the fix types in Phase 3.
 5. **Never touch** `01_inputs/`, raw sources, `MEMORY.md` or area resources. This command only reads them (to verify links).
-6. **Never touch anything outside the Vault root.**
 7. **Token Optimization**: use directory listings and grep-style searches for structural checks. Read only frontmatter and the Relations section of each article. Read full bodies only for semantic checks, and only for the semantic set.
 8. **Fail loudly**: anything not checked, skipped, capped or unreadable must be listed in the report under "Not checked".
 9. **Never skip logging.** Phase 4 runs on every execution that got past Phase 0, including zero findings and the answer `none`.
@@ -62,17 +61,16 @@ Any other argument: stop and ask. Do not guess.
 
 ## Phase 0 — Preflight (read-only)
 
-1. Check what is already in context before reading any file again.
-2. Verify `04_Wiki/` exists with `entities/`, `concepts/`, `syntheses/`, `sources/`, `dashboards/`, `index.md`. If `sources/` is missing, flag it as a setup finding (do not abort). If `04_Wiki/` is missing or empty: stop and say so.
-3. Read once the four templates in `03_templates/` (`entity`, `concept`, `synthesis`, `source`) to learn the exact heading used for the Relations section. If a template is missing, report it and use `## Relations` as fallback.
-4. Resolve and validate the scope from the argument (see Arguments).
-5. **Semantic baseline** (skipped for `full`, which checks all articles):
+1. Verify `04_Wiki/` exists with `entities/`, `syntheses/`, `dashboards/`, `index.md` (`concepts/` and `sources/` are created on demand when the first article of that type is compiled, so their absence is not a finding). If `04_Wiki/` is missing or empty: stop and say so.
+2. Read once the four templates in `03_templates/` (`entity`, `concept`, `synthesis`, `source`) to learn the exact heading used for the Relations section. If a template is missing, report it and use `## Relations` as fallback.
+3. Resolve and validate the scope from the argument (see Arguments).
+4. **Semantic baseline** (skipped for `full`, which checks all articles):
    - Log to read: root `log.md` for `standard`, the area `log.md` for `area:<slug>`.
    - Take the **latest `lint` entry** in that log whose scope is `standard` or `full` (for an area log: `area:<slug>`).
    - Baseline = the value of its `Semantic through:` line. If the line is missing (older entry), use the entry date. If no entry exists, the baseline is empty and every article is in the incremental set.
    - **Incremental set** = articles with `updated >= baseline` (`>=`, not `>`: articles touched later the same day, including by a previous audit's fixes, must not be skipped).
-6. Build the inventory: list of articles, their frontmatter, wikilinks, citations. Report the totals (articles per type, per area).
-7. **Select the semantic set**: from the incremental set (or from all articles for `full`), order by `updated` ascending and take the first 15. Record `remaining` = the count left out, and `through` = the `updated` of the 15th article if `remaining > 0`, otherwise today's date.
+5. Build the inventory: list of articles, their frontmatter, wikilinks, citations. Report the totals (articles per type, per area).
+6. **Select the semantic set**: from the incremental set (or from all articles for `full`), order by `updated` ascending and take the first 15. Record `remaining` = the count left out, and `through` = the `updated` of the 15th article if `remaining > 0`, otherwise today's date.
 
 ---
 
@@ -89,7 +87,7 @@ Any other argument: stop and ask. Do not guess.
 | A6 | `aliases:` missing or not a list; duplicated entries in any list | Confirmed |
 | A7 | Article stored outside `entities/`, `concepts/`, `syntheses/`, `sources/`, `dashboards/` (`04_Wiki/index.md` exempt) | Confirmed |
 | A8 | `projects:` key missing or not a list (an empty list `[]` is valid) | Confirmed |
-| A9 | `type: source` missing `source_type` (or not in `article \| book \| video \| podcast \| talk`) or `status` not in `to-review \| consumed \| reference` | Confirmed |
+| A9 | `type: source` missing `source_type` (or not in `article | book | video | podcast | talk | repo`) or `status` not in `to-review | consumed | reference` | Confirmed |
 | A10 | `type: entity` missing `entity_type` (or not in `person \| tool \| vendor \| system \| organization`) | Confirmed |
 
 ### B. Links and citations
@@ -204,11 +202,11 @@ Runs after the report when there were zero findings, after the answer `none`, an
    - Semantic checked: <n> remaining=<n>
    - Semantic through: YYYY-MM-DD
    ```
-   `Semantic through` is the `through` value from Phase 0 step 7. It is the baseline of the next incremental run.
+   `Semantic through` is the `through` value from Phase 0 step 6. It is the baseline of the next incremental run.
 2. **Daily log** (`logs/YYYY-MM-DD.log`):
    - `YYYY-MM-DD HH:MM:SS | INFO | SESSION | audit: scope=<scope> critical=<n> high=<n> medium=<n> low=<n> fixed=<n>`
    - Failures: `YYYY-MM-DD HH:MM:SS | ERROR | ERROR-EVENT | audit: <what failed> <path>`
-3. **If a log cannot be written**: stop that step, report exactly what was and was not logged, and do not continue silently (`howto-logging` §1.3.8). Do not advance `Semantic through` when the area log entry was not written.
+3. **If a log cannot be written**: stop that step, report exactly what was and was not logged, and do not continue silently (`00_Resources/howto-logging.md` §1; `AGENTS.md` Global Rule 5). Do not advance `Semantic through` when the area log entry was not written.
 
 End the final message with one concrete next step (e.g. "run `/compile` to move the 4 sources still cited from `01_inputs/`", or "run `/audit` again: 9 articles are still waiting for the semantic check").
 

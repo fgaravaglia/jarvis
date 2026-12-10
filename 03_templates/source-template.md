@@ -1,6 +1,6 @@
 ---
 type: source
-source_type: article # article | book | video | podcast | talk
+source_type: article # article | book | video | podcast | talk | repo
 author: "[[nome-autore]]" # o nome in chiaro se non ha una scheda persona
 url: ""
 published_date: YYYY-MM-DD

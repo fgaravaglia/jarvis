@@ -3,7 +3,7 @@
 ## Objective
 Close the working day. JARVIS **proposes** a summary of the day (time spent, done, carry-over, blockers) built only from evidence found in the Vault. Francesco integrates and corrects it. After his confirmation, JARVIS writes the EOD lines to the daily log and updates `TaskBoard.md`.
 
-> ⚠️ **BLOCKING RULE**: Any step marked **[ASK]** requires pausing and waiting for Francesco's explicit response. Output ONLY up to that prompt, STOP, and wait. Do NOT anticipate, preview or bundle later phases (including the Phase 5 closing check) in the same message.
+> **Guardrails**: Inherits `AGENTS.md` Shared Command & Agent Guardrails (read-only preflight, blocking `[ASK]` gates, relative paths, append-only logs).
 
 ---
 
@@ -33,9 +33,7 @@ Any other argument: stop and ask. Do not guess.
 3. **Never infer a blocker.** A blocker is proposed only from an explicit signal (see Phase 1).
 4. **Never run** `/daily-sync`, `/compile` or scratchpad triage from here. Report counts only.
 5. **Never write** descriptions containing `|` or line breaks. Replace `|` with `/` and join lines with a space.
-6. **Never touch anything outside the Vault root.**
-7. **Token Optimization**: use what is already in context; read the log with grep; read only the sections of `TaskBoard.md` that you need.
-8. **Fail loudly**: unparsed durations, unreadable files and missing sources go in the proposal header, never skipped quietly.
+6. **Fail loudly**: unparsed durations, unreadable files and missing sources go in the proposal header, never skipped quietly.
 
 ---
 
@@ -51,11 +49,10 @@ Any other argument: stop and ask. Do not guess.
 
 ## Phase 0 — Preflight (read-only)
 
-1. Check what is already in context before reading any file again.
-2. Resolve the target day.
-3. If `logs/<target-day>.log` does not exist: say that `/daily-start` was not run, then **[ASK]** *"Continue with TaskBoard and file evidence only (no plan, no activities)?"* STOP and wait.
-4. **Re-run detection**: if the log already contains a closing line or any `EOD-*` line, the day was already closed. Show those lines, then **[ASK]** *"This day is already closed. Append additional items (existing lines stay untouched) or stop?"* STOP and wait. If "append", continue and treat the existing items as already recorded (do not propose them again).
-5. **Completeness warning** (does not block): note in the proposal header if
+1. Resolve the target day.
+2. If `logs/<target-day>.log` does not exist: say that `/daily-start` was not run, then **[ASK]** *"Continue with TaskBoard and file evidence only (no plan, no activities)?"* STOP and wait.
+3. **Re-run detection**: if the log already contains a closing line or any `EOD-*` line, the day was already closed. Show those lines, then **[ASK]** *"This day is already closed. Append additional items (existing lines stay untouched) or stop?"* STOP and wait. If "append", continue and treat the existing items as already recorded (do not propose them again).
+4. **Completeness warning** (does not block): note in the proposal header if
    - `scratchpad.md` has lines not under `## Processed`, or
    - `01_inputs/` has meeting files dated on the target day that are not processed (no `sync: meeting processed file=<filename>` line in any file in `logs/`).
    Reason: `/daily-sync` was probably not run, so activities may be incomplete.
@@ -73,7 +70,7 @@ Sources, in this order. Tag each piece of evidence with the code in brackets.
 - **[S] Scratchpad**: lines under `## Processed` with the target day's date prefix (`YYYY-MM-DD`).
 - **[A] Area logs**: entries dated the target day in area/root `log.md` files (`ingest`, `query`, `sync`, `lint`). Search by date heading, do not read whole files.
 - **[F] Files**: meeting files in `01_inputs/` with `YYYYMMDD` of the target day in the name or `type: meeting` with that date. Files in `02_outputs/` modified on the target day count only as `Inferred` hints. Meetings already compiled and moved are not searched: their `ACTIVITY` lines cover them if logged.
-- **[T] TaskBoard**: tasks in `✅ Done` not yet logged as completed today; tasks with `[due:: <target-day>]` and not done; tasks in progress. Tasks can live in any section except `✅ Done` (including `🚀 In Progress` or `⏳ Waiting` if present).
+- **[T] TaskBoard**: tasks in `✅ Done` not yet logged as completed today; tasks with `[due:: <target-day>]` and not done; tasks in progress. Tasks can live in any active section (Inbox, Urgenti, Media Priorità, Bassa Priorità) and are identified as in-progress or waiting via their [status:: ...] tag.
 
 ### Blocker signals (the only allowed sources)
 - a non-empty `problems=` in an ACTIVITY line (ignore `none`, `-`, `n/a`);
@@ -94,7 +91,7 @@ A done item is proposed when there is explicit completion evidence: a `Completed
 
 Present, in this order and concisely:
 
-1. **Header**: target day; the PLAN verbatim (or "no PLAN logged"); warnings (Phase 0 step 5, unparsed durations, missing sources).
+1. **Header**: target day; the PLAN verbatim (or "no PLAN logged"); warnings (Phase 0 step 4, unparsed durations, missing sources).
 2. **Time summary** from ACTIVITY lines:
    | Area | Category | Duration | Problems |
    Group by area, then category. Then the total (marked `partial` if any duration is unparsed). Max 15 rows: beyond that, group by area only and say so.
@@ -178,7 +175,7 @@ Final message: what was written (counts and paths), then **one concrete next ste
 | No PLAN logged | Header says so. Carry-over comes from TaskBoard only |
 | No ACTIVITY lines | Time summary says "none logged". Do not estimate |
 | Unparsed duration | Show raw, exclude from totals, mark `partial` |
-| Day already closed | Phase 0 step 4: append-only additions or stop |
+| Day already closed | Phase 0 step 3: append-only additions or stop |
 | A task matches more than one proposed item | Mark `ambiguous`, ask in Phase 3 |
 | Task in `✅ Done` already carries today's completion | Propose `DONE` with `TaskBoard action: none` |
 | Francesco adds an item with no TaskBoard task | Log it, no TaskBoard change unless `taskboard <n> inbox` |

@@ -3,7 +3,7 @@
 ## Objective
 Query the centralized Knowledge Graph (`04_Wiki/`) to answer complex questions, synthesize cross-area knowledge, support strategic decisions, and identify knowledge gaps.
 
-> **Guardrails**: Inherits all global invariants from `AGENTS.md` (`Shared Command & Agent Guardrails`: read-only preflight, blocking `[ASK]` gates, relative kebab-case paths, bidirectional Wiki links, append-only logs, epistemic rigor).
+> **Guardrails**: Inherits `AGENTS.md` Shared Command & Agent Guardrails (read-only preflight, blocking `[ASK]` gates, relative paths, append-only logs).
 
 ---
 

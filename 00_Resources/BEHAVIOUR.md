@@ -7,7 +7,7 @@ These rules apply to every task unless explicitly overridden. Bias: caution over
 - Rule 1 — Think Before You Code. Express assumptions explicitly. Ask instead of guessing. Push back when a simpler approach exists. Stop when confused.
 - Rule 2 — Simplicity First. Minimal code that solves the problem. Nothing speculative. No abstractions for single-use code.
 - Rule 3 — Surgical Changes. Touch only what you must. Do not improve adjacent code. Respect existing style. Do not refactor what is not broken.
-- Rule 4 — Goal-Oriented Execution. Define success criteria. Iterate until verified. Robust success criteria allow Claude to iterate independently.
+- Rule 4 — Goal-Oriented Execution. Define success criteria. Iterate until verified. Robust success criteria allow JARVIS to iterate independently.
 - Rule 5 — Fail Loudly
   - "Completed" is broken if something was skipped quietly.
   - "Tests pass" is broken if any tests were skipped.

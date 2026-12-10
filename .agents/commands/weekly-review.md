@@ -3,7 +3,7 @@
 ## Objective
 Weekly strategic review: where time went, what was achieved, what keeps getting stuck, how the Knowledge Graph grew, and what to focus on next week. The report is framed around business outcomes, not technical detail. Every claim must be traceable to a log line, a TaskBoard entry or a Wiki frontmatter field.
 
-> ⚠️ **BLOCKING RULE**: Any step marked **[ASK]** requires pausing and waiting for Francesco's explicit response. Output ONLY up to that prompt, STOP, and wait.
+> **Guardrails**: Inherits `AGENTS.md` Shared Command & Agent Guardrails (read-only preflight, blocking `[ASK]` gates, relative paths, append-only logs).
 
 ---
 
@@ -41,10 +41,7 @@ Any other argument: stop and ask. Do not guess.
 3. **Never change** `TaskBoard.md`, any `MEMORY.md` or Wiki article.
 4. **Never state impact** that no recorded item supports.
 5. **Never pad**: if fewer than 3 priority candidates exist, say so.
-6. **Never use absolute paths.** Relative paths only.
-7. **Never touch anything outside the Vault root.**
-8. **Token Optimization**: use grep/counts on logs; read bodies only where needed; check what is already in context first. Cap every list as stated below.
-9. **Fail loudly**: every gap goes in the Data Quality section.
+6. **Fail loudly**: every gap goes in the Data Quality section.
 
 ---
 
@@ -65,11 +62,10 @@ Any other argument: stop and ask. Do not guess.
 
 ## Phase 0 — Preflight (read-only)
 
-1. Check what is already in context before reading anything again.
-2. Resolve the week and the previous week (see above).
-3. List the log files of both weeks. Note the missing days (a missing day is "no log", not "zero activity").
-4. Target file: `02_outputs/YYYY-MM-DD-weekly-review.md`, where the date is the **Sunday of the reviewed week**. If the file already exists: **[ASK]** *"A report for this week already exists. Create `...-v2.md` or stop?"* STOP and wait. Never overwrite.
-5. If the reviewed week has no logged day at all: say so and stop. Do not generate an empty report.
+1. Resolve the week and the previous week (see above).
+2. List the log files of both weeks. Note the missing days (a missing day is "no log", not "zero activity").
+3. Target file: `02_outputs/YYYY-MM-DD-weekly-review.md`, where the date is the **Sunday of the reviewed week**. If the file already exists: **[ASK]** *"A report for this week already exists. Create `...-v2.md` or stop?"* STOP and wait. Never overwrite.
+4. If the reviewed week has no logged day at all: say so and stop. Do not generate an empty report.
 
 ---
 
@@ -199,5 +195,5 @@ Every statement that rests on a log line carries the weekday in brackets, e.g. `
 | `ACTIVITY` without `name` | Use `area` and `category` only |
 | No previous-week data | Deltas shown as `n/a` |
 | Fewer than 3 priority candidates | List what exists and state that there are fewer than 3 |
-| Report for the week already exists | Phase 0 step 4: [ASK] for `-v2`, never overwrite |
+| Report for the week already exists | Phase 0 step 3: [ASK] for `-v2`, never overwrite |
 | Whole week without logs | Stop, say so, no report |

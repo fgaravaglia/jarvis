@@ -3,6 +3,8 @@
 ## Objective
 Consolidate monthly activities, project progress, knowledge expansion, and operational metrics across daily logs and area logs.
 
+> **Guardrails**: Inherits `AGENTS.md` Shared Command & Agent Guardrails (read-only preflight, blocking `[ASK]` gates, relative paths, append-only logs).
+
 ---
 
 ## Operating Protocol

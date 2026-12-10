@@ -3,7 +3,7 @@
 ## Objective
 Create and structure a new meeting note in `01_inputs/` using the official template `03_templates/meeting-notes-template.md`, processing transcript contents and preparing the file for `/daily-sync` and `/compile`.
 
-> ⚠️ **BLOCKING RULE**: Any step marked **[ASK]** requires pausing and waiting for Francesco's explicit input if information was not provided in the initial prompt.
+> **Guardrails**: Inherits `AGENTS.md` Shared Command & Agent Guardrails (read-only preflight, blocking `[ASK]` gates, relative paths, append-only logs).
 
 ---
 
@@ -35,16 +35,6 @@ Create and structure a new meeting note in `01_inputs/` using the official templ
 
 3. **Process Content**:
    - If raw transcript/notes are provided:
-
-
-   ## 1. SUMMARY & DISCUSSED TOPICS
-
-## 2. KEY DECISIONS / GIVE AWAYS INFORMATION
-
-## 3. ACTION ITEMS
-
-## 4. NEXT STEPS / NEXT MEETING
-
      - Fill in **`## 1. SUMMARY & DISCUSSED TOPICS`**: Concise summary of key discussion points and decisions.
      - Fill in **`## 3. ACTION ITEMS`**: Bullet list of tasks and deliverables (`- [ ] ...`).
      - Fill in **`## 2. KEY DECISIONS / GIVE AWAYS INFORMATION`**: Strategic insights, takeaways, and topics discussed.

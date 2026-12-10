@@ -2,9 +2,9 @@
 One Wiki for the whole workspace. Areas and projects are metadata (tags in frontmatter), not subfolders:
 * **04_Wiki/index.md**: global index linking to all area dashboards. Projects are linked from area dashboards.
 * **04_Wiki/entities/**: atomic elements (people, tools, vendors, systems, organizations). Template: `03_templates/entity-template.md`.
-* **04_Wiki/concepts/**: abstract knowledge (methodologies, architectural patterns, rules). Template: `03_templates/concept-template.md`.
+* **04_Wiki/concepts/**: abstract knowledge (methodologies, architectural patterns, rules). Created on demand when the first concept article is compiled. Template: `03_templates/concept-template.md`.
 * **04_Wiki/syntheses/**: aggregated knowledge (comparisons, strategic decisions, trade-offs). Template: `03_templates/synthesis-template.md`.
-* **04_Wiki/sources/**: external knowledge sources (articles, books, videos, podcasts, talks). Template: `03_templates/source-template.md`.
+* **04_Wiki/sources/**: external knowledge sources (articles, books, videos, podcasts, talks). Created on demand when the first source article is compiled. Template: `03_templates/source-template.md`.
 * **04_Wiki/dashboards/[name].md**: filtered views per Area or Project.
 
 #### Wiki Frontmatter & Editorial Principles
